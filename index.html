@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Контент-календарь БЦ Полконки</title>
+  <style>
+    :root{
+      --bg:#f4f6f8;
+      --card:#ffffff;
+      --text:#101828;
+      --muted:#667085;
+      --line:#d9e0ea;
+      --soft:#f8fafc;
+      --dark:#111827;
+      --blue:#eaf3ff;
+      --blue-line:#b9d7ff;
+      --yellow:#fff8df;
+      --yellow-line:#f4dc8a;
+      --purple:#7c3aed;
+      --purple-soft:#f5f3ff;
+      --red:#fff1f3;
+      --green:#dcfce7;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      font-size:13px;
+      line-height:1.45;
+    }
+    button,input,select,textarea{font:inherit}
+    button{
+      cursor:pointer;
+      border:0;
+      border-radius:8px;
+      background:var(--dark);
+      color:white;
+      padding:9px 12px;
+      font-size:12px;
+      line-height:1.2;
+    }
+    button.ghost{
+      background:white;
+      color:var(--dark);
+      border:1px solid var(--line);
+    }
+    button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+      outline:2px solid #2563eb;
+      outline-offset:2px;
+    }
+    .app{
+      width:min(1720px,100%);
+      margin:auto;
+      padding:22px;
+    }
+    .top{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:18px;
+      margin-bottom:16px;
+    }
+    .pill{
+      display:inline-block;
+      border-radius:8px;
+      background:var(--dark);
+      color:white;
+      padding:6px 10px;
+      font-size:12px;
+      text-decoration:none;
+    }
+    .pill:hover{background:#1f2937}
+    .muted{color:var(--muted)}
+    h1{
+      font-size:30px;
+      line-height:1.1;
+      letter-spacing:0;
+      margin:8px 0 4px;
+    }
+    h2{
+      font-size:18px;
+      line-height:1.2;
+      margin:0 0 10px;
+    }
+    h3{
+      font-size:14px;
+      margin:0;
+    }
+    p{margin:0}
+    .nav,.toolbar,.row{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    .card,.toolbar{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:8px;
+      padding:16px;
+      box-shadow:0 8px 22px rgba(16,24,40,.04);
+      margin-bottom:16px;
+    }
+    input,select,textarea{
+      width:100%;
+      border:1px solid #cbd5e1;
+      border-radius:8px;
+      padding:10px 11px;
+      background:white;
+      color:var(--text);
+    }
+    input[type="checkbox"]{
+      width:auto;
+      padding:0;
+      margin:0 7px 0 0;
+      vertical-align:middle;
+    }
+    select{
+      appearance:none;
+      padding-right:40px;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M5 7.5L10 12.5L15 7.5' stroke='%23344054' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat:no-repeat;
+      background-position:right 14px center;
+      background-size:14px;
+    }
+    textarea{min-height:100px}
+    label{display:grid;gap:6px}
+    .toolbar input{flex:1;min-width:280px}
+    .toolbar select{width:auto;min-width:160px}
+    .toolbar select:nth-of-type(2){min-width:176px}
+    .active{
+      background:var(--dark)!important;
+      color:white!important;
+      border-color:var(--dark)!important;
+    }
+    .layout{
+      display:grid;
+      grid-template-columns:minmax(0,1fr) minmax(380px,440px);
+      gap:16px;
+      align-items:start;
+    }
+    .sideCard{
+      position:sticky;
+      top:16px;
+    }
+    .calHead{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:14px;
+      margin-bottom:14px;
+    }
+    .weekdays,.days{
+      display:grid;
+      grid-template-columns:repeat(7,minmax(0,1fr));
+      gap:8px;
+    }
+    .weekdays{
+      text-align:center;
+      color:var(--muted);
+      font-size:12px;
+      margin-bottom:8px;
+    }
+    .day{
+      display:flex;
+      flex-direction:column;
+      gap:5px;
+      text-align:left;
+      background:white;
+      color:var(--dark);
+      border:1px solid var(--line);
+      border-radius:8px;
+      min-height:136px;
+      padding:8px;
+      overflow:visible;
+      box-shadow:none;
+    }
+    .day:hover{border-color:#94a3b8;background:#fbfdff}
+    .day.hasEvent{background:#fffdf0;border-color:var(--yellow-line)}
+    .day.off{background:#fff7f8;border-color:#f7c7d0}
+    .day.off.hasEvent{background:#fffdf0;border-color:var(--yellow-line)}
+    .day.mutedDay{opacity:.52}
+    .day.isToday{
+      border-color:#2563eb;
+      box-shadow:inset 0 0 0 1px #2563eb;
+    }
+    .day.isSelected{
+      border-color:var(--dark);
+      box-shadow:inset 0 0 0 2px var(--dark);
+      background:#f8fafc;
+    }
+    .dayTop{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:6px;
+      min-height:28px;
+    }
+    .dateNumber{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      width:28px;
+      height:28px;
+      background:#eef2f7;
+      border-radius:8px;
+      font-weight:700;
+      flex:0 0 auto;
+    }
+    .todayLabel{
+      border:1px solid #bfdbfe;
+      background:#eff6ff;
+      color:#1d4ed8;
+      border-radius:8px;
+      padding:2px 6px;
+      font-size:10px;
+      font-weight:700;
+      white-space:nowrap;
+    }
+    .holiday{
+      display:block;
+      color:#be123c;
+      font-size:10px;
+      line-height:1.25;
+      margin-top:-2px;
+    }
+    .eventMark{
+      display:block;
+      color:#d97706;
+      font-size:10px;
+      font-weight:400;
+      line-height:1.2;
+      text-align:left;
+      white-space:normal;
+      overflow-wrap:anywhere;
+      word-break:break-word;
+      padding:0;
+      margin:0;
+      background:transparent;
+      border:0;
+    }
+    .eventMark:hover{text-decoration:underline}
+    .taskMark{
+      display:block;
+      color:var(--purple);
+      font-size:10px;
+      font-weight:400;
+      line-height:1.2;
+      text-align:left;
+      white-space:normal;
+      overflow-wrap:anywhere;
+      word-break:break-word;
+      padding:0;
+      margin:0;
+      background:transparent;
+      border:0;
+    }
+    .taskMark:hover{text-decoration:underline}
+    .itemStack{
+      display:grid;
+      gap:4px;
+      margin-top:1px;
+    }
+    .postBadge{
+      width:100%;
+      display:block;
+      text-align:left;
+      color:#0f172a;
+      border-radius:8px;
+      border:1px solid;
+      overflow:hidden;
+      min-width:0;
+    }
+    .postBadge{
+      background:transparent;
+      border-color:var(--blue-line);
+      padding:5px 7px;
+    }
+    .postBadge.approvedPost{background:var(--blue)}
+    .postBadge a,.sideItem a{
+      color:inherit;
+      text-decoration:underline;
+      text-underline-offset:2px;
+    }
+    .postBadge b{
+      display:block;
+      white-space:normal;
+      overflow-wrap:anywhere;
+      word-break:break-word;
+      font-size:11px;
+      line-height:1.18;
+    }
+    .postBadge small{
+      display:block;
+      color:#475467;
+      margin-top:2px;
+      white-space:normal;
+      overflow-wrap:anywhere;
+      word-break:break-word;
+      font-size:10px;
+      line-height:1.18;
+    }
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:5px;
+      border-radius:8px;
+      padding:4px 7px;
+      font-size:12px;
+      background:#f2f4f7;
+      color:#344054;
+    }
+    .approved{background:var(--green);color:#166534}
+    .bad{background:#ffe4e6;color:#9f1239}
+    .summaryHead{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:12px;
+    }
+    .summarySwitch{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:6px;
+      min-width:172px;
+    }
+    .summarySwitch button{
+      background:white;
+      color:var(--dark);
+      border:1px solid var(--line);
+      padding:8px 10px;
+    }
+    .summarySwitch button.active{
+      background:var(--dark);
+      color:white;
+      border-color:var(--dark);
+    }
+    .summaryPeriod{
+      border:1px solid var(--line);
+      border-radius:8px;
+      padding:12px;
+      background:#fbfcfe;
+      margin-bottom:12px;
+    }
+    .summaryStats{
+      display:grid;
+      grid-template-columns:repeat(5,1fr);
+      gap:8px;
+      margin:12px 0;
+    }
+    .stat{
+      border:1px solid var(--line);
+      border-radius:8px;
+      padding:9px;
+      background:white;
+      min-width:0;
+    }
+    .stat b{
+      display:block;
+      font-size:18px;
+      line-height:1;
+      margin-bottom:4px;
+    }
+    .stat span{
+      display:block;
+      color:var(--muted);
+      font-size:11px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .weekStrip{
+      display:grid;
+      grid-template-columns:repeat(7,1fr);
+      gap:5px;
+      margin-top:10px;
+    }
+    .weekChip{
+      border:1px solid var(--line);
+      border-radius:8px;
+      padding:7px 5px;
+      background:white;
+      text-align:center;
+      color:var(--dark);
+      min-width:0;
+    }
+    .weekChip b,.weekChip span{
+      display:block;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .weekChip b{font-size:12px}
+    .weekChip span{font-size:11px;color:var(--muted)}
+    .weekChip.today{border-color:#2563eb;background:#eff6ff}
+    .weekChip.selected{
+      border-color:var(--dark);
+      box-shadow:inset 0 0 0 2px var(--dark);
+    }
+    .summaryDate{
+      border:1px solid var(--line);
+      border-radius:8px;
+      padding:10px;
+      margin-top:10px;
+      background:white;
+    }
+    .summaryDate.selected{
+      border-color:var(--dark);
+      box-shadow:inset 0 0 0 1px var(--dark);
+      background:#fbfcfe;
+    }
+    .summaryDate.today{border-color:#2563eb}
+    .summaryDateHead{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:8px;
+      margin-bottom:8px;
+    }
+    .summaryDateHead span{
+      color:var(--muted);
+      font-size:12px;
+      white-space:nowrap;
+    }
+    .sideItem{
+      border:1px solid var(--line);
+      border-radius:8px;
+      padding:11px;
+      margin-top:8px;
+      cursor:pointer;
+      background:white;
+    }
+    .sideItem:hover{border-color:#94a3b8;background:#fbfdff}
+    .sideItem p{
+      color:var(--muted);
+      margin:5px 0 8px;
+    }
+    .sideItem.event{
+      background:var(--yellow);
+      border-color:var(--yellow-line);
+      font-size:12px;
+    }
+    .sideItem.task{
+      background:var(--purple-soft);
+      border-color:#c4b5fd;
+      font-size:12px;
+    }
+    .sideItem.task b{color:var(--purple)}
+    .sideItem.focused{
+      border-color:#f59e0b;
+      box-shadow:inset 0 0 0 1px #f59e0b;
+    }
+    .sideItem.task.focused{
+      border-color:var(--purple);
+      box-shadow:inset 0 0 0 1px var(--purple);
+    }
+    .sideItem.event p{font-size:12px}
+    .emptyBox{
+      padding:16px;
+      border:1px dashed #cbd5e1;
+      border-radius:8px;
+      text-align:center;
+      color:var(--muted);
+      background:white;
+    }
+    button.emptyBox{
+      width:100%;
+      display:block;
+      cursor:pointer;
+    }
+    .center{
+      min-height:100vh;
+      display:grid;
+      place-items:center;
+      padding:20px;
+    }
+    .login{
+      max-width:430px;
+      width:100%;
+      background:white;
+      border:1px solid var(--line);
+      border-radius:8px;
+      padding:22px;
+    }
+    .login>*{margin:0 0 12px}
+    .error{
+      background:#fee2e2;
+      color:#991b1b;
+      border-radius:8px;
+      padding:10px;
+    }
+    .modalBack{
+      position:fixed;
+      inset:0;
+      background:rgba(15,23,42,.55);
+      display:grid;
+      place-items:center;
+      padding:20px;
+      z-index:20;
+    }
+    .modal{
+      width:min(760px,100%);
+      max-height:92vh;
+      overflow:auto;
+      background:white;
+      border-radius:8px;
+      padding:22px;
+    }
+    .modalHeader{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:16px;
+      margin-bottom:16px;
+    }
+    .modal label{
+      margin-top:14px;
+    }
+    .modal .grid3{
+      margin-top:6px;
+    }
+    .modal input:disabled,.modal select:disabled,.modal textarea:disabled{
+      background:#f8fafc;
+      color:#667085;
+    }
+    .grid3{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:12px;
+    }
+    .modalActions{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-top:18px;
+      padding-top:16px;
+      border-top:1px solid var(--line);
+    }
+    .modalActions .row{margin-left:auto}
+    .danger{
+      background:#b42318;
+      color:white;
+    }
+    .commentBox{
+      border-top:1px solid var(--line);
+      margin-top:18px;
+      padding-top:16px;
+    }
+    .commentList{display:grid;gap:10px;margin-top:12px}
+    .commentItem{
+      border:1px solid var(--line);
+      border-radius:8px;
+      padding:10px;
+      background:#fbfcfe;
+    }
+    .commentMeta{
+      color:var(--muted);
+      font-size:11px;
+      margin-bottom:5px;
+    }
+    .commentText a,.noteText a{
+      color:#1d4ed8;
+      text-decoration:underline;
+      text-underline-offset:2px;
+    }
+    .commentReplies{
+      margin-top:10px;
+      padding-left:14px;
+      border-left:2px solid #e5e7eb;
+      display:grid;
+      gap:10px;
+    }
+    .commentReplyBox{
+      margin-top:10px;
+      padding:10px;
+      border:1px solid var(--line);
+      border-radius:8px;
+      background:white;
+    }
+    .commentActions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+    .commentActions button{
+      background:white;
+      color:var(--dark);
+      border:1px solid var(--line);
+      padding:4px 7px;
+      min-width:auto;
+    }
+    .reactionRow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+    .reactionRow button{
+      background:white;
+      color:var(--dark);
+      border:1px solid var(--line);
+      padding:4px 7px;
+      min-width:auto;
+    }
+    .summaryNav{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      margin-bottom:8px;
+    }
+    .summaryNav .row{flex-wrap:nowrap}
+    .summaryNav button{
+      min-width:34px;
+      padding:8px 10px;
+    }
+
+    .commentIcon{margin-left:8px;display:inline-block;vertical-align:middle}
+    .notifWrap{position:relative;display:inline-flex;align-items:center}
+    .bellBtn{position:relative;background:white;color:var(--dark);border:1px solid var(--line);padding:9px 11px;min-width:40px}
+    .notifCount{position:absolute;top:-7px;right:-7px;background:#dc2626;color:white;border-radius:999px;min-width:18px;height:18px;padding:0 5px;font-size:11px;line-height:18px;text-align:center;font-weight:700}
+    .notifPanel{position:absolute;right:0;top:46px;width:min(380px,calc(100vw - 28px));max-height:420px;overflow:auto;background:white;border:1px solid var(--line);border-radius:8px;box-shadow:0 18px 46px rgba(15,23,42,.22);z-index:30;padding:12px}
+    .notifPanelHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+    .notifPanelHead button{padding:6px 8px}
+    .notifItem{width:100%;display:block;text-align:left;background:#fff;color:var(--dark);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px}
+    .notifItem.unread{background:#fff7ed;border-color:#fed7aa}
+    .notifItem b{display:block;margin-bottom:4px}
+    .notifItem small{display:block;color:var(--muted);margin-top:5px}
+    .viewerBanner{border:1px solid #bfdbfe;background:#eff6ff;color:#1e3a8a;border-radius:8px;padding:10px 12px;margin-bottom:16px;font-weight:700}
+    .hidden{display:none!important}
+    .audit>div{
+      border:1px solid var(--line);
+      border-radius:8px;
+      padding:14px;
+      margin-bottom:10px;
+      background:white;
+    }
+    .auditHeader{
+      display:block;
+      margin-bottom:8px;
+    }
+    .auditAction{
+      display:block;
+      color:var(--muted);
+      margin-bottom:8px;
+    }
+    .auditDetails{
+      margin:0;
+      padding-left:18px;
+      color:#344054;
+    }
+    .auditDetails li{margin:4px 0}
+    .mini{
+      font-size:12px;
+      color:var(--muted);
+    }
+    .chartBox{
+      height:280px;
+      border:1px solid var(--line);
+      border-radius:8px;
+      padding:14px;
+      margin-bottom:14px;
+    }
+    @media(max-width:1180px){
+      .layout{grid-template-columns:1fr}
+      .sideCard{position:static}
+    }
+    @media(max-width:760px){
+      .app{padding:14px}
+      .top{display:grid;grid-template-columns:1fr}
+      h1{font-size:26px}
+      .toolbar,.calendarCard,.summarySwitch,.summaryStats{display:none!important}
+      .layout{display:block}
+      .sideCard{display:block;position:static}
+      .grid3{grid-template-columns:1fr}
+      .days{grid-template-columns:1fr}
+      .weekdays{display:none}
+      .day{min-height:auto}
+      .toolbar input,.toolbar select{min-width:100%;width:100%}
+      .summaryHead{display:grid}
+      .summarySwitch{width:100%}
+      .sideItem .badge{display:none}
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = 'https://zhumitokclcflehiyzzq.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_gsw6q27-04OE8aGDfrIcow_xl9SDYNa';
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const root = document.getElementById('root');
+const months=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const week=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+let state={user:null,role:null,section:'calendar',mode:'month',summaryMode:'day',anchor:new Date(),selected:key(new Date()),focusItemId:null,items:[],comments:[],reactions:[],holidays:{},audit:[],query:'',type:'all',status:'all',analytics:[],notifications:[],notifOpen:false,loadError:''};
+function pad(n){return String(n).padStart(2,'0')} function key(d){return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`} function fromKey(k){let [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)} function addDays(d,n){let x=new Date(d);x.setDate(x.getDate()+n);return x} function startWeek(d){let x=new Date(d);let day=x.getDay()||7;x.setDate(x.getDate()-day+1);x.setHours(0,0,0,0);return x} function monthDays(y,m){return Array.from({length:42},(_,i)=>addDays(startWeek(new Date(y,m,1)),i))} function weekDays(d){return Array.from({length:7},(_,i)=>addDays(startWeek(d),i))} function weekend(d){return [0,6].includes(d.getDay())}
+function esc(s=''){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function fmt(k){return k.split('-').reverse().join('.')}
+function fmtDate(d){return fmt(key(d))}
+function todayKey(){return key(new Date())}
+function mobileView(){return typeof matchMedia==='function'&&matchMedia('(max-width: 760px)').matches}
+function option(v,current){return v===current?'selected':''}
+function plural(n,one,few,many){const m10=n%10,m100=n%100;return m10===1&&m100!==11?one:m10>=2&&m10<=4&&(m100<12||m100>14)?few:many}
+function materialCount(n){return `${n} ${plural(n,'материал','материала','материалов')}`}
+function typeName(type){return type==='event'?'Событие':type==='task'?'Задача':'Пост'}
+function statusName(status){return status==='approved'?'Согласовано':'Не согласовано'}
+function itemMeta(i){return canReview()&&hasComments(i.id)?'💬':''}
+function rank(type){return type==='event'?0:type==='task'?1:2}
+function orderedItems(items){return [...items].sort((a,b)=>rank(a.type)-rank(b.type)||String(a.title).localeCompare(String(b.title),'ru'))}
+function itemKind(i){return i?.type==='event'?'событие':i?.type==='task'?'задача':'пост'}
+function safeUrl(url=''){const u=String(url||'').trim();return /^https?:\/\//i.test(u)?u:''}
+function titleHtml(i){const title=esc(i?.title||'Без названия'), url=i?.published&&safeUrl(i.publishedUrl); return url?`<a href="${esc(url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${title}</a>`:title}
+function linkify(s=''){return esc(s).replace(/(https?:\/\/[^\s<]+)/g,u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>`)}
+function itemComments(id){return state.comments.filter(c=>c.item_id===id)}
+function itemReactions(commentId){return state.reactions.filter(r=>r.comment_id===commentId)}
+function hasComments(id){return itemComments(id).length>0}
+function dbToUi(i){return {id:i.id,type:i.type,date:i.date,title:i.title,short:i.short_description||'',description:i.full_description||'',notes:i.notes||i.comment||'',status:i.status,comment:i.comment||'',published:!!i.published,publishedUrl:i.published_url||''}}
+function uiToDb(i){return {id:i.id||undefined,type:i.type,date:i.date,title:i.title,short_description:i.short,full_description:i.description,notes:i.notes,status:i.status,published:!!i.published,published_url:i.published?i.publishedUrl:'',updated_by:state.user?.id,created_by:i.id?undefined:state.user?.id}}
+async function init(){
+  try{
+    const {data}=await supabase.auth.getUser();
+    state.user=data.user;
+    state.loadError='';
+  }catch(e){
+    state.user=null;
+    state.loadError='Не удалось подключиться к Supabase. Проверьте интернет и обновите страницу.';
+    render();
+    return;
+  }
+  if(state.user){
+    try{await loadAll(); subscribe()}
+    catch(e){state.loadError='Данные сейчас не загрузились. Страница попробует обновиться позже.'}
+  }
+  render();
+}
+async function loadAll(){ await Promise.all([loadRole(),loadItems(),loadComments(),loadReactions(),loadHolidays(),loadAudit(),loadAnalytics(),loadNotifications()]); }
+async function loadRole(){ const {data}=await supabase.from('user_roles').select('role').eq('user_id',state.user.id).maybeSingle(); state.role=data?.role||'viewer'; }
+async function loadItems(){ const {data,error}=await supabase.from('calendar_items').select('*').order('date'); if(!error) state.items=(data||[]).map(dbToUi); }
+async function loadComments(){ const {data,error}=await supabase.from('item_comments').select('*').order('created_at'); if(!error) state.comments=data||[]; }
+async function loadReactions(){ const {data,error}=await supabase.from('comment_reactions').select('*').order('created_at'); if(!error) state.reactions=data||[]; }
+async function loadHolidays(){ const {data,error}=await supabase.from('production_calendar').select('*'); if(!error) state.holidays=Object.fromEntries((data||[]).map(x=>[x.date,x])); }
+async function loadAudit(){ const {data,error}=await supabase.from('audit_log').select('*').order('created_at',{ascending:false}).limit(100); if(!error) state.audit=data||[]; }
+async function loadAnalytics(){ try{ const res=await fetch('/.netlify/functions/get-analytics'); if(res.ok){ const json=await res.json(); state.analytics=json.data||[]; } }catch(e){} }
+async function loadNotifications(){ if(!state.user)return; const {data,error}=await supabase.from('comment_notifications').select('*').eq('user_id',state.user.id).order('created_at',{ascending:false}).limit(50); if(!error) state.notifications=data||[]; }
+function subscribe(){ supabase.channel('calendar_sync').on('postgres_changes',{event:'*',schema:'public',table:'calendar_items'},async()=>{await loadItems();render()}).on('postgres_changes',{event:'*',schema:'public',table:'item_comments'},async()=>{await Promise.all([loadComments(),loadNotifications()]);render()}).on('postgres_changes',{event:'*',schema:'public',table:'comment_reactions'},async()=>{await loadReactions();render()}).on('postgres_changes',{event:'*',schema:'public',table:'audit_log'},async()=>{await loadAudit();render()}).subscribe(); setInterval(async()=>{if(state.user&&state.section==='calendar'){await Promise.all([loadItems(),loadComments(),loadReactions(),loadNotifications()]);render()}},30000); }
+async function sign(mode){ const email=document.getElementById('email').value.trim(); const password=document.getElementById('password').value; const fn=mode==='up'?supabase.auth.signUp:supabase.auth.signInWithPassword; const {error}=await fn.call(supabase.auth,{email,password}); if(error){document.getElementById('loginError').textContent=error.message;document.getElementById('loginError').classList.remove('hidden');return} await init(); }
+async function logout(){ await supabase.auth.signOut(); location.reload(); }
+function canManage(){ return state.role==='admin'; }
+function canReview(){ return ['admin','editor'].includes(state.role); }
+function isViewer(){ return state.role==='viewer'; }
+function visibleItems(items){ return isViewer()?items.filter(i=>i.type!=='task'):items; }
+function isOff(d){ return weekend(d)||!!state.holidays[key(d)]; }
+function filtered(){ const q=state.query.toLowerCase(); return state.items.filter(i=>(!isViewer()||i.type!=='task')&&(state.type==='all'||i.type===state.type)&&(!q||`${i.title} ${i.short} ${i.description} ${isViewer()?'':i.notes} ${isViewer()?'':i.comment}`.toLowerCase().includes(q))); }
+function grouped(){ return filtered().reduce((a,i)=>{(a[i.date] ||= []).push(i); return a},{}); }
+function selectDay(k){ state.selected=k; state.focusItemId=null; if(state.mode==='week') state.anchor=fromKey(k); render(); }
+function addOnDay(k){ state.selected=k; state.focusItemId=null; if(state.mode==='week') state.anchor=fromKey(k); render(); if(canManage()) openItem(); }
+function focusItem(id,k){ state.selected=k; state.focusItemId=id; state.summaryMode='day'; if(state.mode==='week') state.anchor=fromKey(k); render(); }
+function setMode(mode){ state.mode=mode; state.anchor=fromKey(state.selected); render(); }
+function setSummaryMode(mode){ state.summaryMode=mode; render(); }
+function goToday(){ const d=new Date(); state.selected=key(d); state.anchor=d; render(); }
+function shiftSummary(n){ const step=(mobileView()||state.summaryMode==='week')?n*7:n; state.selected=key(addDays(fromKey(state.selected),step)); state.anchor=fromKey(state.selected); render(); }
+function shift(n){ let d=new Date(state.anchor); if(state.mode==='month'){ d.setMonth(d.getMonth()+n); const selected=fromKey(state.selected); const lastDay=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); state.selected=key(new Date(d.getFullYear(),d.getMonth(),Math.min(selected.getDate(),lastDay))); }else{ d.setDate(d.getDate()+n*7); state.selected=key(addDays(fromKey(state.selected),n*7)); } state.anchor=d; render(); }
+async function setFilter(name,value){ state[name]=value; state.focusItemId=null; await loadItems(); render(); }
+async function resetFilters(){ state.query=''; state.type='all'; state.status='all'; state.focusItemId=null; await loadItems(); render(); }
+function openItem(id){ const item=state.items.find(x=>x.id===id)||{type:'post',date:state.selected,title:'',short:'',description:'',notes:'',status:'not_approved',published:false,publishedUrl:''}; modal(item); }
+async function saveItem(){
+  const id=document.getElementById('itemId').value;
+  const old=state.items.find(x=>x.id===id)||null;
+  if(!canManage()&&!old){alert('Редактор не может создавать карточки.');return}
+  let data,error,saved;
+  if(canManage()){
+    const type=v('itemType');
+    const isPublished=type==='post'&&(document.getElementById('itemPublished')?.checked||false);
+    const payload=uiToDb({id:id||undefined,type,date:v('itemDate'),title:v('itemTitle'),short:v('itemShort'),description:v('itemDesc'),notes:v('itemNotes'),status:document.getElementById('itemStatus')?.value||'not_approved',published:isPublished,publishedUrl:isPublished?v('itemPublishedUrl'):''});
+    ({data,error}=await supabase.from('calendar_items').upsert(payload).select().single());
+  }else if(canReview()&&old&&document.getElementById('itemStatus')){
+    // Editor должен менять только статус. Не используем upsert, иначе Supabase пытается вставить строку без обязательных полей type/date/title.
+    ({data,error}=await supabase.from('calendar_items').update({status:v('itemStatus'),updated_by:state.user?.id}).eq('id',id).select().single());
+  }else{return}
+  if(error){alert(error.message);return}
+  saved=dbToUi(data);
+  await supabase.from('audit_log').insert({user_id:state.user.id,user_email:state.user.email,action:old?'item_updated':'item_created',entity_type:saved.type,entity_id:saved.id,before:old,after:saved});
+  state.selected=saved.date; state.anchor=fromKey(saved.date); closeModal(); await loadAll(); render();
+}
+async function deleteItem(){ const id=document.getElementById('itemId').value; const old=state.items.find(x=>x.id===id)||null; if(!canManage()){alert('Удалять карточки может только admin.');return} if(!id||!old){closeModal();return} if(!confirm('Удалить этот материал?')) return; const {error}=await supabase.from('calendar_items').delete().eq('id',id); if(error){alert(error.message);return} await supabase.from('audit_log').insert({user_id:state.user.id,user_email:state.user.email,action:'item_deleted',entity_type:old.type,entity_id:old.id,before:old,after:null}); closeModal(); await loadAll(); render(); }
+async function addComment(parentId=null){ const id=document.getElementById('itemId').value, fieldId=parentId?`reply_${parentId}`:'newComment', el=document.getElementById(fieldId), body=(el?.value||'').trim(); if(!id||!body)return; const {error}=await supabase.from('item_comments').insert({item_id:id,parent_id:parentId,user_id:state.user.id,user_email:state.user.email,body}); if(error){alert(error.message);return} el.value=''; await loadComments(); renderModal(id); }
+async function deleteComment(commentId){ const id=document.getElementById('itemId')?.value; if(!commentId||!id)return; if(!confirm('Удалить комментарий? Ответы в этой ветке тоже удалятся.'))return; const {error}=await supabase.from('item_comments').delete().eq('id',commentId).eq('user_id',state.user.id); if(error){alert(error.message);return} await Promise.all([loadComments(),loadReactions(),loadNotifications()]); renderModal(id); }
+async function reactComment(commentId,emoji){ const mine=itemReactions(commentId).find(r=>r.user_id===state.user.id); let error=null; if(mine&&mine.emoji===emoji){ ({error}=await supabase.from('comment_reactions').delete().eq('comment_id',commentId).eq('user_id',state.user.id)); }else{ ({error}=await supabase.from('comment_reactions').upsert({comment_id:commentId,user_id:state.user.id,user_email:state.user.email,emoji},{onConflict:'comment_id,user_id'})); } if(error){alert(error.message);return} await loadReactions(); const id=document.getElementById('itemId')?.value; if(id) renderModal(id); }
+function v(id){return document.getElementById(id).value}
+function modal(item){ if(!item.id&&!canManage()){ alert('Создавать карточки может только admin.'); return; } document.getElementById('modal')?.remove(); document.body.insertAdjacentHTML('beforeend',`<div class="modalBack" id="modal"></div>`); renderModal(item.id,item); }
+function renderModal(id,itemArg=null){ const item=itemArg||state.items.find(x=>x.id===id); if(!item)return; if(isViewer()){ document.getElementById('modal').innerHTML=`<div class="modal"><div class="modalHeader"><h2>${titleHtml(item)}</h2><button class="ghost" onclick="closeModal()">×</button></div><p class="noteText">${linkify(item.short||'Короткое описание пока не заполнено.')}</p><div class="modalActions"><div class="row"><button class="ghost" onclick="closeModal()">Закрыть</button></div></div></div>`; return; } const locked=!canManage(); const canSave=canManage()||(canReview()&&item.type!=='task'); const deleteButton=item.id&&canManage()?`<button class="danger" onclick="deleteItem()">Удалить</button>`:''; const disabled=locked?'disabled':''; const commentHtml=item.id?commentsHtml(item.id):''; const postOptions=`<label><span><input id="itemPublished" type="checkbox" ${item.published?'checked':''} ${disabled} onchange="togglePublishedFields()"> Пост опубликован</span></label><label id="publishedUrlWrap" class="${item.published?'':'hidden'}">Ссылка на пост<input id="itemPublishedUrl" value="${esc(item.publishedUrl||'')}" ${disabled} placeholder="https://..."></label>`; const statusBlock=`<label id="itemStatusWrap">Статус<select id="itemStatus" ${canReview()?'':'disabled'}><option value="not_approved">Не согласовано</option><option value="approved">Согласовано</option></select></label>`; document.getElementById('modal').innerHTML=`<div class="modal"><div class="modalHeader"><h2>${item.id?'Карточка':'Добавить материал'}</h2><button class="ghost" onclick="closeModal()">×</button></div><input id="itemId" type="hidden" value="${esc(item.id||'')}"><div class="grid3"><label>Тип<select id="itemType" ${disabled} onchange="toggleTypeFields()"><option value="post">Пост</option><option value="event">Событие</option><option value="task">Задача</option></select></label><label>Дата<input id="itemDate" type="date" value="${esc(item.date)}" ${disabled}></label>${statusBlock}</div><label>Заголовок<input id="itemTitle" value="${esc(item.title)}" ${disabled}></label><label>Короткий тезис<input id="itemShort" value="${esc(item.short)}" ${disabled}></label><label>Описание<textarea id="itemDesc" ${disabled}>${esc(item.description)}</textarea></label><label>Заметки<textarea id="itemNotes" ${disabled}>${esc(item.notes||'')}</textarea></label><div id="postFields">${postOptions}</div>${commentHtml}<div class="modalActions">${deleteButton}<div class="row"><button class="ghost" onclick="closeModal()">Закрыть</button>${canSave?'<button onclick="saveItem()">Сохранить</button>':''}</div></div></div>`; document.getElementById('itemType').value=item.type; document.getElementById('itemStatus').value=item.status; toggleTypeFields(); }
+function togglePublishedFields(){ document.getElementById('publishedUrlWrap')?.classList.toggle('hidden',!document.getElementById('itemPublished')?.checked); }
+function toggleTypeFields(){ const type=v('itemType'); document.getElementById('postFields').classList.toggle('hidden',type!=='post'); document.getElementById('itemStatusWrap')?.classList.toggle('hidden',type==='task'); }
+function commentsHtml(itemId){ const rows=itemComments(itemId); const roots=rows.filter(c=>!c.parent_id); return `<div class="commentBox"><h3>Обсуждение</h3><div class="commentList">${roots.map(c=>commentHtml(c,rows)).join('')||'<p class="muted">Пока нет комментариев.</p>'}</div>${canReview()?`<label>Новый комментарий<textarea id="newComment" placeholder="Напишите комментарий для коллег"></textarea></label><button class="ghost" onclick="addComment()">Добавить комментарий</button>`:''}</div>` }
+function commentHtml(c,all=[]){
+  const reactions=itemReactions(c.id);
+  const counts=reactions.reduce((a,r)=>{a[r.emoji]=(a[r.emoji]||0)+1;return a},{});
+  const mine=reactions.find(r=>r.user_id===state.user.id)?.emoji;
+  const emoji=['✅','❌','🤔','👌','❤️','👍','🔥','👀'];
+  const replies=all.filter(x=>x.parent_id===c.id);
+  const created=c.created_at?new Date(c.created_at).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'}):'';
+  const canDelete=c.user_id===state.user.id;
+  return `<div class="commentItem"><div class="commentMeta">${created} · ${esc(c.user_email||'Неизвестный пользователь')}</div><div class="commentText">${linkify(c.body||'')}</div><div class="reactionRow">${emoji.map(e=>`<button class="${mine===e?'active':''}" title="${esc(e)}" onclick="reactComment('${c.id}','${e}')">${esc(e)}${counts[e]?` ${counts[e]}`:''}</button>`).join('')}</div>${canReview()?`<div class="commentActions"><button onclick="document.getElementById('replyBox_${c.id}').classList.toggle('hidden')">Ответить</button>${canDelete?`<button class="danger" onclick="deleteComment('${c.id}')">Удалить</button>`:''}</div><div id="replyBox_${c.id}" class="commentReplyBox hidden"><textarea id="reply_${c.id}" placeholder="Ответить в ветку"></textarea><button class="ghost" onclick="addComment('${c.id}')">Отправить ответ</button></div>`:''}${replies.length?`<div class="commentReplies">${replies.map(r=>commentHtml(r,all)).join('')}</div>`:''}</div>`;
+}
+function closeModal(){document.getElementById('modal')?.remove()}
+function renderLogin(){ root.innerHTML=`<div class="center"><div class="login"><span class="pill">БЦ Полконки</span><h1>Вход в контент-календарь</h1><p class="muted">Войдите или зарегистрируйтесь. После первой регистрации выдайте себе роль admin в Supabase.</p>${state.loadError?`<div class="error">${esc(state.loadError)}</div>`:''}<div id="loginError" class="error hidden"></div><input id="email" placeholder="email"><input id="password" type="password" placeholder="пароль, минимум 6 символов"><div class="row"><button onclick="sign('in')">Войти</button><button class="ghost" onclick="sign('up')">Зарегистрироваться</button></div></div></div>` }
+function render(){ if(!state.user) return renderLogin(); if(isViewer()&&state.type==='task')state.type='all'; const y=state.anchor.getFullYear(), m=state.anchor.getMonth(); const dates=state.mode==='month'?monthDays(y,m):weekDays(state.anchor); const g=grouped(); const range=state.mode==='month'?`${months[m]} ${y}`:`${fmtDate(dates[0])} - ${fmtDate(dates[6])}`; const viewerBanner=isViewer()?'<div class="viewerBanner">У вас режим просмотра: доступны только материалы без задач и обсуждений.</div>':''; root.innerHTML=`<div class="app"><div class="top"><div><a class="pill" href="https://t.me/poklonkaplace" target="_blank" rel="noopener">ТГ канал</a><h1>Контент-календарь БЦ Полконки</h1><p class="muted">Пользователь: ${esc(state.user.email)} · роль: ${esc(state.role||'viewer')}</p></div><div class="nav"><button class="${state.section==='calendar'?'active':'ghost'}" onclick="setSection('calendar')">Календарь</button><button class="${state.section==='analytics'?'active':'ghost'}" onclick="setSection('analytics')">Аналитика</button><button class="${state.section==='audit'?'active':'ghost'}" onclick="setSection('audit')">История</button>${canReview()?notificationBellHtml():''}<button class="ghost" onclick="logout()">Выйти</button></div></div>${viewerBanner}${state.section==='calendar'?calendarHtml(range,dates,g,m):state.section==='analytics'?analyticsHtml():auditHtml()}</div>` }
+function calendarHtml(range,dates,g,m){ const addButton=canManage()?`<button onclick="openItem()">+ Добавить</button>`:''; const resetButton=(state.query||state.type!=='all')?`<button class="ghost" onclick="resetFilters()">Сбросить</button>`:''; return `<div class="toolbar"><input placeholder="Поиск" value="${esc(state.query)}" oninput="state.query=this.value;render()"><select onchange="setFilter('type',this.value)"><option value="all" ${option('all',state.type)}>Все типы</option><option value="post" ${option('post',state.type)}>Посты</option><option value="event" ${option('event',state.type)}>События</option>${!isViewer()?`<option value="task" ${option('task',state.type)}>Задачи</option>`:''}</select>${resetButton}<button class="${state.mode==='month'?'active':'ghost'}" onclick="setMode('month')">Месяц</button><button class="${state.mode==='week'?'active':'ghost'}" onclick="setMode('week')">Неделя</button><button class="ghost" onclick="goToday()">Сегодня</button>${addButton}</div><div class="layout"><div class="card calendarCard"><div class="calHead"><div><h2>${range}</h2></div><div class="row"><button class="ghost" onclick="shift(-1)">‹</button><button class="ghost" onclick="shift(1)">›</button></div></div><div class="weekdays">${week.map(w=>`<div>${w}</div>`).join('')}</div><div class="days">${dates.map(d=>dayHtml(d,g[key(d)]||[],state.mode==='month'?m:null)).join('')}</div></div>${summaryHtml(g)}</div>` }
+function dayHtml(d,items,m){ const k=key(d), h=state.holidays[k], today=todayKey(); const hasEvent=items.some(i=>i.type==='event'); const cls=['day',hasEvent?'hasEvent':'',isOff(d)?'off':'',m!==null&&d.getMonth()!==m?'mutedDay':'',k===today?'isToday':'',k===state.selected?'isSelected':''].filter(Boolean).join(' '); const list=orderedItems(visibleItems(items)); return `<button class="${cls}" onclick="addOnDay('${k}')"><span class="dayTop"><span class="dateNumber">${d.getDate()}</span>${k===today?'<span class="todayLabel">Сегодня</span>':''}</span>${h?`<span class="holiday">${esc(h.title)}</span>`:''}<span class="itemStack">${list.slice(0,4).map(i=>i.type==='event'?`<span class="eventMark" onclick="event.stopPropagation();focusItem('${i.id}','${k}')">${esc(i.title)}${canReview()&&hasComments(i.id)?'<span class="commentIcon">💬</span>':''}</span>`:i.type==='task'?`<span class="taskMark" onclick="event.stopPropagation();focusItem('${i.id}','${k}')">${esc(i.title)}${canReview()&&hasComments(i.id)?'<span class="commentIcon">💬</span>':''}</span>`:`<span class="postBadge ${i.status==='approved'?'approvedPost':''}" onclick="event.stopPropagation();state.selected='${k}';openItem('${i.id}')"><b>${titleHtml(i)}</b>${itemMeta(i)?`<small>${itemMeta(i)}</small>`:''}</span>`).join('')}${list.length>4?`<span class="mini">+${list.length-4} еще</span>`:''}</span></button>` }
+function summaryHtml(g){ const selectedDate=fromKey(state.selected); const isWeek=mobileView()||state.summaryMode==='week'; const dates=isWeek?weekDays(selectedDate):[selectedDate]; const items=visibleItems(dates.flatMap(d=>g[key(d)]||[])); const posts=items.filter(i=>i.type==='post').length; const events=items.filter(i=>i.type==='event').length; const tasks=items.filter(i=>i.type==='task').length; const approved=items.filter(i=>i.type!=='task'&&i.status==='approved').length; const notApproved=items.filter(i=>i.type!=='task').length-approved; const h=state.holidays[state.selected]; const period=isWeek?`${fmtDate(dates[0])} - ${fmtDate(dates[6])}`:`${week[(selectedDate.getDay()+6)%7]}, ${fmt(state.selected)}`; const eventNote=events?`${events} ${plural(events,'событие','события','событий')}`:''; const taskNote=tasks?`${tasks} ${plural(tasks,'задача','задачи','задач')}`:''; const dayNote=h?esc(h.title):isOff(selectedDate)?'Выходной день':'Рабочий день'; const note=isWeek?[eventNote,taskNote].filter(Boolean).join(' · ')||'Пометок на неделе нет':eventNote||taskNote||dayNote; const addButton=canManage()?`<button style="width:100%;margin-bottom:12px" onclick="openItem()">+ Добавить на выбранный день</button>`:''; return `<div class="card sideCard"><div class="summaryHead"><div><h2>Сводка</h2><p class="muted">${isWeek?'По выбранной неделе':'По выбранному дню'}</p></div><div class="summarySwitch"><button class="${!isWeek?'active':''}" onclick="setSummaryMode('day')">День</button><button class="${isWeek?'active':''}" onclick="setSummaryMode('week')">Неделя</button></div></div><div class="summaryPeriod"><div class="summaryNav"><div><h3>${period}</h3><p class="muted">${note}</p></div><div class="row"><button class="ghost" onclick="shiftSummary(-1)">‹</button><button class="ghost" onclick="shiftSummary(1)">›</button></div></div>${isWeek?weekStripHtml(dates,g):''}</div><div class="summaryStats"><div class="stat"><b>${posts}</b><span>Посты</span></div><div class="stat"><b>${events}</b><span>События</span></div><div class="stat"><b>${tasks}</b><span>Задачи</span></div><div class="stat"><b>${approved}</b><span>Согласовано</span></div><div class="stat"><b>${notApproved}</b><span>В работе</span></div></div>${addButton}${isWeek?weekSummaryHtml(dates,g):sideHtml(g[state.selected]||[],state.selected)}</div>` }
+function weekStripHtml(dates,g){ const today=todayKey(); return `<div class="weekStrip">${dates.map(d=>{const k=key(d), count=(g[k]||[]).length; return `<button class="weekChip ${k===today?'today':''} ${k===state.selected?'selected':''}" onclick="selectDay('${k}')"><b>${week[(d.getDay()+6)%7]}</b><span>${d.getDate()} · ${count}</span></button>`}).join('')}</div>` }
+function weekSummaryHtml(dates,g){ return dates.map(d=>{const k=key(d), items=g[k]||[], today=k===todayKey(); return `<div class="summaryDate ${k===state.selected?'selected':''} ${today?'today':''}" onclick="selectDay('${k}')"><div class="summaryDateHead"><b>${week[(d.getDay()+6)%7]}, ${fmt(k)}${today?' · сегодня':''}</b><span>${materialCount(items.length)}</span></div>${sideHtml(items,k)}</div>`}).join('') }
+function sideHtml(items,k=state.selected){ const base=orderedItems(visibleItems(items)); const list=state.focusItemId?[...base].sort((a,b)=>(b.id===state.focusItemId)-(a.id===state.focusItemId)):base; if(!list.length)return `<button class="emptyBox" onclick="event.stopPropagation();addOnDay('${k}')">На этот день пока ничего нет.${canManage()?' Добавить материал':''}</button>`; return list.map(i=>`<div class="sideItem ${i.type==='event'?'event':''} ${i.type==='task'?'task':''} ${i.id===state.focusItemId?'focused':''}" onclick="event.stopPropagation();openItem('${i.id}')"><b>${titleHtml(i)}</b><p class="noteText">${linkify(i.short||i.description||'Описание пока не заполнено.')}</p>${!isViewer()&&i.notes?`<p class="noteText">${linkify(i.notes)}</p>`:''}${i.type!=='task'&&!canManage()?`<span class="badge ${i.status==='approved'?'approved':'bad'}">${statusName(i.status)}</span>`:''} ${canReview()&&hasComments(i.id)?'<span class="badge">💬</span>':''}</div>`).join('') }
+
+function notificationBellHtml(){ const unread=state.notifications.filter(n=>!n.read_at).length; return `<span class="notifWrap"><button class="bellBtn" onclick="toggleNotifications(event)">🔔${unread?`<span class="notifCount">${unread}</span>`:''}</button>${state.notifOpen?notificationsPanelHtml():''}</span>` }
+function notificationsPanelHtml(){ const rows=state.notifications; return `<div class="notifPanel" onclick="event.stopPropagation()"><div class="notifPanelHead"><b>Уведомления</b><button class="ghost" onclick="markAllNotificationsRead()">Прочитать все</button></div>${rows.length?rows.map(n=>`<button class="notifItem ${n.read_at?'':'unread'}" onclick="openNotification('${n.id}','${n.item_id}')"><b>${esc(n.title||'Комментарий')}</b><span>${esc(n.message||'Новое событие')}</span><small>${new Date(n.created_at).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})}${n.actor_email?` · ${esc(n.actor_email)}`:''}</small></button>`).join(''):'<p class="muted">Пока нет уведомлений.</p>'}</div>` }
+function toggleNotifications(e){ e?.stopPropagation?.(); state.notifOpen=!state.notifOpen; render(); }
+async function markNotificationRead(id){ await supabase.from('comment_notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('user_id',state.user.id); await loadNotifications(); }
+async function markAllNotificationsRead(){ await supabase.from('comment_notifications').update({read_at:new Date().toISOString()}).eq('user_id',state.user.id).is('read_at',null); await loadNotifications(); render(); }
+async function openNotification(id,itemId){ await markNotificationRead(id); state.notifOpen=false; const item=state.items.find(x=>x.id===itemId); if(item){ state.selected=item.date; state.anchor=fromKey(item.date); state.section='calendar'; render(); openItem(itemId); }else{ await loadItems(); const fresh=state.items.find(x=>x.id===itemId); if(fresh){ state.selected=fresh.date; state.anchor=fromKey(fresh.date); state.section='calendar'; render(); openItem(itemId); }else{ render(); } } }
+document.addEventListener('click',()=>{ if(state.notifOpen){ state.notifOpen=false; render(); } });
+
+function analyticsHtml(){ const data=state.analytics.length?state.analytics:[{date:'2026-01',subscribers:980,views:8200,reactions:310,comments:20},{date:'2026-02',subscribers:1040,views:9100,reactions:360,comments:25},{date:'2026-03',subscribers:1115,views:10300,reactions:420,comments:32}]; return `<div class="card"><h2>Аналитика</h2><div class="audit">${data.map(r=>`<div><b>${esc(r.date||r.month)}</b><span class="muted">Подписчики: ${esc(r.subscribers)} · Просмотры: ${esc(r.views)} · Реакции: ${esc(r.reactions)} · Комментарии: ${esc(r.comments)}</span></div>`).join('')}</div></div>` }
+function auditData(v){ if(!v)return null; if(typeof v==='string'){try{return JSON.parse(v)}catch(e){return null}} return v }
+function auditItem(a){ return auditData(a.after)||auditData(a.before)||{} }
+function auditVerb(a){ if(a.action==='item_created')return 'Создано'; if(a.action==='item_updated')return 'Изменено'; if(a.action==='item_deleted')return 'Удалено'; return 'Изменение' }
+function auditLabel(a){ const i=auditItem(a); return `${auditVerb(a)}: ${itemKind(i)} «${esc(i.title||'Без названия')}»` }
+function fieldLabel(f){ return {date:'Дата',type:'Тип',title:'Заголовок',short:'Короткий тезис',description:'Описание',notes:'Заметки',status:'Статус',published:'Опубликован',publishedUrl:'Ссылка',comment:'Комментарий'}[f]||f }
+function fieldValue(f,v){ if(v===undefined||v===null||v==='')return 'пусто'; if(f==='status')return statusName(v); if(f==='type')return typeName(v).toLowerCase(); if(f==='date')return fmt(v); if(f==='published')return v?'да':'нет'; return esc(v) }
+function auditDetails(a){ const before=auditData(a.before)||{}, after=auditData(a.after)||{}; if(a.action==='item_created')return [`Добавлен на ${fieldValue('date',after.date)}.`, after.type==='task'?'Тип: задача.':`Статус: ${fieldValue('status',after.status)}.`]; if(a.action==='item_deleted')return [`Был на ${fieldValue('date',before.date)}.`, before.type==='task'?'Тип был: задача.':`Статус был: ${fieldValue('status',before.status)}.`]; const fields=['date','type','title','short','description','notes','status','published','publishedUrl','comment']; const changed=fields.filter(f=>(before[f]||'')!==(after[f]||'')); if(!changed.length)return ['Данные сохранены без видимых изменений.']; return changed.map(f=>`${fieldLabel(f)}: ${fieldValue(f,before[f])} → ${fieldValue(f,after[f])}.`) }
+function auditHtml(){ return `<div class="card"><h2>История изменений</h2><div class="audit">${state.audit.map(a=>`<div><b class="auditHeader">${new Date(a.created_at).toLocaleString('ru-RU')} · ${esc(a.user_email||'')}</b><span class="auditAction">${auditLabel(a)}</span><ul class="auditDetails">${auditDetails(a).map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')||'<p class="muted">Пока нет изменений.</p>'}</div></div>` }
+window.sign=sign; window.logout=logout; window.setSection=s=>{state.section=s;render()}; window.shift=shift; window.selectDay=selectDay; window.addOnDay=addOnDay; window.focusItem=focusItem; window.setFilter=setFilter; window.resetFilters=resetFilters; window.setMode=setMode; window.setSummaryMode=setSummaryMode; window.goToday=goToday; window.shiftSummary=shiftSummary; window.openItem=openItem; window.closeModal=closeModal; window.saveItem=saveItem; window.deleteItem=deleteItem; window.addComment=addComment; window.deleteComment=deleteComment; window.reactComment=reactComment; window.togglePublishedFields=togglePublishedFields; window.toggleTypeFields=toggleTypeFields; window.toggleNotifications=toggleNotifications; window.markAllNotificationsRead=markAllNotificationsRead; window.openNotification=openNotification; window.state=state;
+init();
+</script>
+</body>
+</html>
